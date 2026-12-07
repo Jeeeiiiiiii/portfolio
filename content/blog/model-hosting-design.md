@@ -70,7 +70,7 @@ hosting-canary
 Adding a canary version to the serving file makes the chart render a second endpoint and a release config. The release guard, a small controller, owns the model's route and splits traffic between stable and canary. It waits until a canary pod is ready, then moves through 10, 50 and 100 percent, 30 seconds per step. At each step it reads only that step's requests from the canary pods' metrics. If the error rate is over 1 percent or p95 latency is over the file's target, it sets the canary to 0 percent and records a Warning event. Too few requests means keep watching; otherwise it moves to the next step and finally marks the canary promoted.
 ```
 
-KServe's own canary needs its serverless mode, and Argo Rollouts or Flagger would fight KServe over the Deployment it already manages. So I moved traffic one level up, at the route. The guard is about 200 lines and does one thing: decide *how much* traffic the canary gets. Git still decides *what* is released.
+KServe can split canary traffic itself in Standard mode since 0.20/0.21, but promotion and rollback are manual: it doesn't watch metrics or roll back on its own. Its traffic percentage also lives in the spec that Argo CD syncs from Git, so an automatic controller changing it would fight Argo CD. Argo Rollouts or Flagger would fight KServe over the Deployment it already manages. So I moved traffic one level up, to a route the guard owns. The guard is about 200 lines and does one thing: decide *how much* traffic the canary gets. Git still decides *what* is released.
 
 The decision for each step is a small pure function:
 
